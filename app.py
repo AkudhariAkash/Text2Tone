@@ -60,7 +60,7 @@ h1 {
 st.title("Text2Tone – AI-Powered Speech Generator")
 
 text = st.text_area("Enter your text:", height=180)
-convert_btn = st.button("Convert to Text2Tone")
+convert_btn = st.button("Convert to Tone")
 
 
 # ---------- Generate Audio (gTTS) ----------
@@ -92,7 +92,7 @@ if convert_btn:
     else:
         with st.spinner("Generating audio..."):
             audio, mime = generate_voice_gtts(text)
-            st.success("Audio Ready")
+            st.success("Converted Successfully")
             st.audio(audio, format=mime)
 
             st.download_button(
