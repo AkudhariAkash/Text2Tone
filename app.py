@@ -1,33 +1,30 @@
 import streamlit as st
-import pyttsx3
+from gtts import gTTS
 import tempfile
 import os
 
 # ---------- Page Setup ----------
 st.set_page_config(page_title="Text to Voice", layout="centered")
 
-# ---------- Remove Streamlit default top menu, footer, & deploy button ----------
+# ---------- Remove Streamlit default top menu, footer ----------
 hide_streamlit_style = """
 <style>
 #MainMenu {visibility: hidden;}    
 header {visibility: hidden;}        
 footer {visibility: hidden;}        
 .block-container {padding-top: 0.5rem;}
-
 </style>
 """
 st.markdown(hide_streamlit_style, unsafe_allow_html=True)
 
 
-# ---------- Custom Stylish UI ----------
+# ---------- Custom UI ----------
 st.markdown("""
 <style>
 
 body {
     background: linear-gradient(135deg, #6a11cb, #2575fc);
 }
-
-
 
 .stTextArea textarea {
     height: 180px !important; 
@@ -60,32 +57,32 @@ h1 {
 
 
 # ---------- UI ----------
-st.markdown("<div class='main-container'>", unsafe_allow_html=True)
-
 st.title("Text2Tone – AI-Powered Speech Generator")
 
 text = st.text_area("Enter your text:", height=180)
-
 convert_btn = st.button("Convert to Text2Tone")
 
 
-# ---------- Generate Audio ----------
-def generate_voice(text):
-    engine = pyttsx3.init()
-    engine.setProperty("rate", 170)
-    engine.setProperty("volume", 1.0)
+# ---------- Generate Audio (gTTS) ----------
+def generate_voice_gtts(text):
+    tts = gTTS(text=text, lang='en')
 
-    fd, path = tempfile.mkstemp(suffix=".wav")
-    os.close(fd)
+    # Create temporary file safely (for Windows + Render)
+    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=".mp3")
+    temp_path = temp_file.name
+    temp_file.close()   # CLOSE FILE → prevents WinError 32
 
-    engine.save_to_file(text, path)
-    engine.runAndWait()
+    # Save audio to file
+    tts.save(temp_path)
 
-    with open(path, "rb") as f:
-        wav_data = f.read()
+    # Read audio
+    with open(temp_path, "rb") as f:
+        audio_data = f.read()
 
-    os.remove(path)
-    return wav_data, "audio/wav"
+    # Delete temp file
+    os.remove(temp_path)
+
+    return audio_data, "audio/mp3"
 
 
 # ---------- Convert Action ----------
@@ -94,15 +91,13 @@ if convert_btn:
         st.error("⚠ Please enter text!")
     else:
         with st.spinner("Generating audio..."):
-            audio, mime = generate_voice(text)
-            st.success("Audio Ready ")
+            audio, mime = generate_voice_gtts(text)
+            st.success("Audio Ready")
             st.audio(audio, format=mime)
 
             st.download_button(
                 "⬇ Download Audio",
                 audio,
-                file_name="voice.wav",
+                file_name="voice.mp3",
                 mime=mime
             )
-
-st.markdown("</div>", unsafe_allow_html=True)
